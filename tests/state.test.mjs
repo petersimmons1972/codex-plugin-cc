@@ -16,26 +16,59 @@ test("resolveStateDir uses a temp-backed per-workspace directory", () => {
   assert.match(stateDir, new RegExp(`^${os.tmpdir().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
 });
 
-test("resolveStateDir uses CLAUDE_PLUGIN_DATA when it is provided", () => {
+test("resolveStateDir ignores ambient plugin data owned by another plugin", () => {
   const workspace = makeTempDir();
-  const pluginDataDir = makeTempDir();
+  const pluginDataDir = makeTempDir("grok-plugin-data-");
   const previousPluginDataDir = process.env.CLAUDE_PLUGIN_DATA;
+  const previousCodexPluginDataDir = process.env.CODEX_PLUGIN_DATA;
   process.env.CLAUDE_PLUGIN_DATA = pluginDataDir;
+  delete process.env.CODEX_PLUGIN_DATA;
 
   try {
     const stateDir = resolveStateDir(workspace);
 
-    assert.equal(stateDir.startsWith(path.join(pluginDataDir, "state")), true);
+    assert.equal(stateDir.startsWith(path.join(pluginDataDir, "state")), false);
+    assert.equal(stateDir.startsWith(path.join(os.tmpdir(), "codex-companion")), true);
     assert.match(path.basename(stateDir), /.+-[a-f0-9]{16}$/);
-    assert.match(
-      stateDir,
-      new RegExp(`^${path.join(pluginDataDir, "state").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`)
-    );
   } finally {
     if (previousPluginDataDir == null) {
       delete process.env.CLAUDE_PLUGIN_DATA;
     } else {
       process.env.CLAUDE_PLUGIN_DATA = previousPluginDataDir;
+    }
+    if (previousCodexPluginDataDir == null) {
+      delete process.env.CODEX_PLUGIN_DATA;
+    } else {
+      process.env.CODEX_PLUGIN_DATA = previousCodexPluginDataDir;
+    }
+  }
+});
+
+test("resolveStateDir uses the Codex-owned root regardless of sibling hook order", () => {
+  const workspace = makeTempDir();
+  const codexPluginDataDir = makeTempDir("codex-plugin-data-");
+  const grokPluginDataDir = makeTempDir("grok-plugin-data-");
+  const previousPluginDataDir = process.env.CLAUDE_PLUGIN_DATA;
+  const previousCodexPluginDataDir = process.env.CODEX_PLUGIN_DATA;
+  process.env.CODEX_PLUGIN_DATA = codexPluginDataDir;
+  process.env.CLAUDE_PLUGIN_DATA = grokPluginDataDir;
+
+  try {
+    const stateDir = resolveStateDir(workspace);
+
+    assert.equal(stateDir.startsWith(path.join(codexPluginDataDir, "state")), true);
+    assert.equal(stateDir.startsWith(path.join(grokPluginDataDir, "state")), false);
+    assert.match(path.basename(stateDir), /.+-[a-f0-9]{16}$/);
+  } finally {
+    if (previousPluginDataDir == null) {
+      delete process.env.CLAUDE_PLUGIN_DATA;
+    } else {
+      process.env.CLAUDE_PLUGIN_DATA = previousPluginDataDir;
+    }
+    if (previousCodexPluginDataDir == null) {
+      delete process.env.CODEX_PLUGIN_DATA;
+    } else {
+      process.env.CODEX_PLUGIN_DATA = previousCodexPluginDataDir;
     }
   }
 });

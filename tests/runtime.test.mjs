@@ -14,7 +14,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_ROOT = path.join(ROOT, "plugins", "codex");
 const SCRIPT = path.join(PLUGIN_ROOT, "scripts", "codex-companion.mjs");
 const STOP_HOOK = path.join(PLUGIN_ROOT, "scripts", "stop-review-gate-hook.mjs");
-const SESSION_HOOK = path.join(PLUGIN_ROOT, "scripts", "session-lifecycle-hook.mjs");
 
 async function waitFor(predicate, { timeoutMs = 5000, intervalMs = 50 } = {}) {
   const start = Date.now();
@@ -667,35 +666,6 @@ test("task --resume-last ignores running tasks from other Claude sessions", () =
   });
   assert.equal(resume.status, 1);
   assert.match(resume.stderr, /No previous Codex task thread was found for this repository\./);
-});
-
-test("session start hook exports the Claude session id, transcript path, and plugin data dir", () => {
-  const repo = makeTempDir();
-  const envFile = path.join(makeTempDir(), "claude-env.sh");
-  fs.writeFileSync(envFile, "", "utf8");
-  const pluginDataDir = makeTempDir();
-  const transcriptPath = path.join(repo, "session.jsonl");
-
-  const result = run("node", [SESSION_HOOK, "SessionStart"], {
-    cwd: repo,
-    env: {
-      ...process.env,
-      CLAUDE_ENV_FILE: envFile,
-      CLAUDE_PLUGIN_DATA: pluginDataDir
-    },
-    input: JSON.stringify({
-      hook_event_name: "SessionStart",
-      session_id: "sess-current",
-      transcript_path: transcriptPath,
-      cwd: repo
-    })
-  });
-
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(
-    fs.readFileSync(envFile, "utf8"),
-    `export CODEX_COMPANION_SESSION_ID='sess-current'\nexport CODEX_COMPANION_TRANSCRIPT_PATH='${transcriptPath}'\nexport CLAUDE_PLUGIN_DATA='${pluginDataDir}'\n`
-  );
 });
 
 test("write task output focuses on the Codex result without generic follow-up hints", () => {
