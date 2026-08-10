@@ -7,12 +7,19 @@ import { resolveWorkspaceRoot } from "./workspace.mjs";
 
 const STATE_VERSION = 1;
 export const CODEX_PLUGIN_DATA_ENV = "CODEX_PLUGIN_DATA";
+const CLAUDE_PLUGIN_DATA_ENV = "CLAUDE_PLUGIN_DATA";
 // CLAUDE_PLUGIN_DATA is hook-scoped but becomes shared when hooks export it into
 // CLAUDE_ENV_FILE. Only the Codex-owned snapshot is safe after SessionStart.
 const FALLBACK_STATE_ROOT_DIR = path.join(os.tmpdir(), "codex-companion");
 const STATE_FILE_NAME = "state.json";
 const JOBS_DIR_NAME = "jobs";
 const MAX_JOBS = 50;
+
+export function initializeCodexPluginDataFromHookEnvironment() {
+  if (!process.env[CODEX_PLUGIN_DATA_ENV] && process.env[CLAUDE_PLUGIN_DATA_ENV]) {
+    process.env[CODEX_PLUGIN_DATA_ENV] = process.env[CLAUDE_PLUGIN_DATA_ENV];
+  }
+}
 
 function nowIso() {
   return new Date().toISOString();

@@ -13,7 +13,13 @@ import {
   sendBrokerShutdown,
   teardownBrokerSession
 } from "./lib/broker-lifecycle.mjs";
-import { CODEX_PLUGIN_DATA_ENV, loadState, resolveStateFile, saveState } from "./lib/state.mjs";
+import {
+  CODEX_PLUGIN_DATA_ENV,
+  initializeCodexPluginDataFromHookEnvironment,
+  loadState,
+  resolveStateFile,
+  saveState
+} from "./lib/state.mjs";
 import { TRANSCRIPT_PATH_ENV } from "./lib/claude-session-transfer.mjs";
 import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
 
@@ -116,6 +122,7 @@ async function handleSessionEnd(input) {
 async function main() {
   const input = readHookInput();
   const eventName = process.argv[2] ?? input.hook_event_name ?? "";
+  initializeCodexPluginDataFromHookEnvironment();
 
   if (eventName === "SessionStart") {
     handleSessionStart(input);

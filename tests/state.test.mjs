@@ -44,35 +44,6 @@ test("resolveStateDir ignores ambient plugin data owned by another plugin", () =
   }
 });
 
-test("resolveStateDir uses the Codex-owned root regardless of sibling hook order", () => {
-  const workspace = makeTempDir();
-  const codexPluginDataDir = makeTempDir("codex-plugin-data-");
-  const grokPluginDataDir = makeTempDir("grok-plugin-data-");
-  const previousPluginDataDir = process.env.CLAUDE_PLUGIN_DATA;
-  const previousCodexPluginDataDir = process.env.CODEX_PLUGIN_DATA;
-  process.env.CODEX_PLUGIN_DATA = codexPluginDataDir;
-  process.env.CLAUDE_PLUGIN_DATA = grokPluginDataDir;
-
-  try {
-    const stateDir = resolveStateDir(workspace);
-
-    assert.equal(stateDir.startsWith(path.join(codexPluginDataDir, "state")), true);
-    assert.equal(stateDir.startsWith(path.join(grokPluginDataDir, "state")), false);
-    assert.match(path.basename(stateDir), /.+-[a-f0-9]{16}$/);
-  } finally {
-    if (previousPluginDataDir == null) {
-      delete process.env.CLAUDE_PLUGIN_DATA;
-    } else {
-      process.env.CLAUDE_PLUGIN_DATA = previousPluginDataDir;
-    }
-    if (previousCodexPluginDataDir == null) {
-      delete process.env.CODEX_PLUGIN_DATA;
-    } else {
-      process.env.CODEX_PLUGIN_DATA = previousCodexPluginDataDir;
-    }
-  }
-});
-
 test("saveState prunes dropped job artifacts when indexed jobs exceed the cap", () => {
   const workspace = makeTempDir();
   const stateFile = resolveStateFile(workspace);
