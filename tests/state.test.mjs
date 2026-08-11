@@ -12,8 +12,32 @@ test("resolveStateDir uses a temp-backed per-workspace directory", () => {
   const stateDir = resolveStateDir(workspace);
 
   assert.equal(stateDir.startsWith(os.tmpdir()), true);
+  assert.equal(
+    path.relative(path.join(os.tmpdir(), "codex-companion"), stateDir).split(path.sep)[0],
+    "codex"
+  );
   assert.match(path.basename(stateDir), /.+-[a-f0-9]{16}$/);
   assert.match(stateDir, new RegExp(`^${os.tmpdir().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+});
+
+test("resolveStateDir keeps the codex identity segment under dedicated plugin data", () => {
+  const workspace = makeTempDir();
+  const codexPluginDataDir = makeTempDir("codex-plugin-data-");
+  const previousCodexPluginDataDir = process.env.CODEX_PLUGIN_DATA;
+  process.env.CODEX_PLUGIN_DATA = codexPluginDataDir;
+
+  try {
+    const stateDir = resolveStateDir(workspace);
+
+    assert.equal(
+      path.relative(path.join(codexPluginDataDir, "state"), stateDir).split(path.sep)[0],
+      "codex"
+    );
+    assert.match(path.basename(stateDir), /.+-[a-f0-9]{16}$/);
+  } finally {
+    if (previousCodexPluginDataDir == null) delete process.env.CODEX_PLUGIN_DATA;
+    else process.env.CODEX_PLUGIN_DATA = previousCodexPluginDataDir;
+  }
 });
 
 test("resolveStateDir ignores ambient plugin data owned by another plugin", () => {
@@ -28,7 +52,7 @@ test("resolveStateDir ignores ambient plugin data owned by another plugin", () =
     const stateDir = resolveStateDir(workspace);
 
     assert.equal(stateDir.startsWith(path.join(pluginDataDir, "state")), false);
-    assert.equal(stateDir.startsWith(path.join(os.tmpdir(), "codex-companion")), true);
+    assert.equal(stateDir.startsWith(path.join(os.tmpdir(), "codex-companion", "codex")), true);
     assert.match(path.basename(stateDir), /.+-[a-f0-9]{16}$/);
   } finally {
     if (previousPluginDataDir == null) {

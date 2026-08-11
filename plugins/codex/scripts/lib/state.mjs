@@ -8,6 +8,7 @@ import { resolveWorkspaceRoot } from "./workspace.mjs";
 const STATE_VERSION = 1;
 export const CODEX_PLUGIN_DATA_ENV = "CODEX_PLUGIN_DATA";
 const CLAUDE_PLUGIN_DATA_ENV = "CLAUDE_PLUGIN_DATA";
+const PLUGIN_ID = "codex";
 // CLAUDE_PLUGIN_DATA is hook-scoped but becomes shared when hooks export it into
 // CLAUDE_ENV_FILE. Only the Codex-owned snapshot is safe after SessionStart.
 const FALLBACK_STATE_ROOT_DIR = path.join(os.tmpdir(), "codex-companion");
@@ -49,7 +50,7 @@ export function resolveStateDir(cwd) {
   const hash = createHash("sha256").update(canonicalWorkspaceRoot).digest("hex").slice(0, 16);
   const pluginDataDir = process.env[CODEX_PLUGIN_DATA_ENV];
   const stateRoot = pluginDataDir ? path.join(pluginDataDir, "state") : FALLBACK_STATE_ROOT_DIR;
-  return path.join(stateRoot, `${slug}-${hash}`);
+  return path.join(stateRoot, PLUGIN_ID, `${slug}-${hash}`);
 }
 
 export function resolveStateFile(cwd) {

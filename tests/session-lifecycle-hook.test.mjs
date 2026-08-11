@@ -141,7 +141,7 @@ for (const order of ["codex-first", "sibling-first"]) {
     assert.equal(sourced.claudePluginData, siblingPluginDataDir);
 
     const stateDir = withCodexPluginData(sourced.codexPluginData, () => resolveStateDir(repo));
-    assert.equal(stateDir.startsWith(path.join(codexPluginDataDir, "state")), true);
+    assert.equal(stateDir.startsWith(path.join(codexPluginDataDir, "state", "codex")), true);
     assert.equal(stateDir.startsWith(path.join(siblingPluginDataDir, "state")), false);
   });
 }
@@ -182,7 +182,7 @@ test("stop hook reads persistent Codex state when only hook-scoped plugin data i
       config: { stopReviewGate: false },
       jobs: [{ id: "persistent-job", status: "running" }]
     });
-    assert.equal(resolveStateDir(repo).startsWith(path.join(codexPluginDataDir, "state")), true);
+    assert.equal(resolveStateDir(repo).startsWith(path.join(codexPluginDataDir, "state", "codex")), true);
     assert.equal(loadState(repo).jobs[0]?.id, "persistent-job");
   });
 
